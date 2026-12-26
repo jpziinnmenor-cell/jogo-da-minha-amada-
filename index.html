@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>A Aventura: Nandinha &amp; João</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #0d091a; color: #fff8f0;
+    font-family: "Courier New", Courier, monospace;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .game-shell {
+    position: relative; width: 100vw; max-width: 440px; height: 100dvh; max-height: 860px;
+    background: #17102c; border: 3px solid #3c2a6b; box-shadow: 0 0 40px rgba(0,0,0,0.75);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; padding: 10px 12px;
+    background: rgba(15, 10, 30, 0.92); border-bottom: 2px solid #3c2a6b; z-index: 20; gap: 8px;
+  }
+  .btn-top {
+    background: #2b1d4e; color: #fff8f0; border: 2px solid #ff6b9d; border-radius: 6px;
+    padding: 6px 10px; font-family: inherit; font-size: 12px; font-weight: bold; cursor: pointer;
+  }
+  .hud-pill {
+    font-size: 12px; font-weight: bold; color: #ffd166; background: #241842;
+    border: 2px solid #593f99; border-radius: 6px; padding: 5px 10px; white-space: nowrap;
+  }
+  .screen {
+    display: none; flex: 1; width: 100%; height: 100%; position: relative;
+    flex-direction: column; align-items: center; justify-content: center; padding: 18px; overflow-y: auto;
+  }
+  .screen.active { display: flex; }
+  .title-box { text-align: center; z-index: 5; width: 100%; }
+  .title-badge {
+    display: inline-block; background: #ff4d8d; color: #fff; padding: 4px 10px;
+    font-size: 11px; font-weight: bold; border: 2px solid #ffd166; margin-bottom: 10px;
+  }
+  h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.15; color: #ffd166; text-shadow: 3px 3px 0 #7a1c4b; }
+  .subtitle { margin: 0 0 18px; font-size: 13px; color: #e8dcff; }
+  .btn-pixel {
+    background: linear-gradient(180deg, #ff6b9d 0%, #d93872 100%); color: #fff;
+    border: 3px solid #ffd166; border-radius: 8px; padding: 12px 22px;
+    font-family: inherit; font-size: 15px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 #7a1c4b;
+  }
+  .btn-pixel:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a1c4b; }
+  .card {
+    width: 100%; background: #241944; border: 3px solid #ff6b9d; border-radius: 10px;
+    padding: 16px; box-shadow: 0 6px 0 #120b26; text-align: center;
+  }
+  .card h2 { margin: 0 0 8px; font-size: 20px; color: #ffd166; }
+  .card p { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: #fff8f0; }
+  .dialogue-wrap { width: 100%; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .sprites-row {
+    display: flex; gap: 24px; align-items: flex-end; justify-content: center;
+    padding: 12px 18px; background: rgba(13, 9, 26, 0.55); border: 2px solid #593f99; border-radius: 10px;
+  }
+  .char-label { font-size: 11px; text-align: center; color: #ffd166; margin-top: 4px; }
+  .quiz-options { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 10px; }
+  .quiz-btn {
+    width: 100%; text-align: left; background: #32225e; color: #fff8f0;
+    border: 2px solid #8a6ce0; border-radius: 8px; padding: 12px 14px;
+    font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer;
+  }
+  .quiz-btn.correct { background: #1f7a4c; border-color: #6ef2a8; }
+  .quiz-btn.wrong { background: #8f2443; border-color: #ff85a1; }
+  .canvas-wrap {
+    position: relative; width: 100%; flex: 1; min-height: 400px;
+    border: 3px solid #ff6b9d; border-radius: 10px; overflow: hidden; background: #120d26;
+  }
+  canvas.game-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .letter-box {
+    width: 100%; background: #fff6e5; color: #261630; border: 4px solid #ff6b9d;
+    border-radius: 10px; padding: 14px; font-size: 14px; line-height: 1.55;
+    white-space: pre-wrap; text-align: left; box-shadow: 0 6px 0 #7a1c4b; min-height: 120px;
+  }
+  .gallery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin: 12px 0; }
+  .photo-frame {
+    background: #191033; border: 3px solid #ffd166; border-radius: 8px; padding: 6px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .photo-frame span { font-size: 11px; font-weight: bold; color: #ffd166; }
+  .photo-frame img {
+    width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px;
+    border: 2px solid #ff6b9d; background: #0d091a; display: block;
+  }
+  .photo-frame img.pixel-view { image-rendering: pixelated; image-rendering: crisp-edges; }
+  .hint-small { font-size: 11px; color: #cbb8f5; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="game-shell">
+  <div class="topbar">
+    <button class="btn-top" id="btnRestart">✕ REINICIAR</button>
+    <div class="hud-pill" id="hudStatus">Nível 1/3</div>
+    <button class="btn-top" id="btnSound">♪ ON</button>
+  </div>
+
+  <section class="screen active" id="screenTitle">
+    <div class="title-box">
+      <div class="title-badge">PIXEL EDITION</div>
+      <h1>A Aventura:<br>Nandinha &amp; João</h1>
+      <p class="subtitle">Um mini-jogo feito com carinho para vocês dois.</p>
+      <canvas id="titleCanvas" width="320" height="190" style="width:100%;max-width:340px;border:3px solid #ff6b9d;border-radius:10px;margin-bottom:16px;image-rendering:pixelated;"></canvas>
+      <br>
+      <button class="btn-pixel" id="btnStart">▶ COMEÇAR</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screenDialogue">
+    <div class="dialogue-wrap">
+      <div class="sprites-row">
+        <div><canvas id="spriteNandinha" width="64" height="80" style="image-rendering:pixelated;"></canvas><div class="char-label">Nandinha</div></div>
+        <div><canvas id="spriteJoao" width="64" height="80" style="image-rendering:pixelated;"></canvas><div class="char-label">João</div></div>
+      </div>
+      <div class="card">
+        <h2 id="dlgSpeaker">João</h2>
+        <p id="dlgText">Oi Nandinha! Preparei uma aventura rápida com corações, perguntas e um chefão final.</p>
+        <button class="btn-pixel" id="btnNextDlg">CONTINUAR ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="screenCard1">
+    <div class="card">
+      <h2>Fase 1: Chuva de Corações</h2>
+      <p>Arraste ou use as setas para pegar <strong>10 corações</strong>. Corações dourados valem +2 e nuvens cinzas tiram ponto!</p>
+      <button class="btn-pixel" id="btnGoStage1">JOGAR FASE 1</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screenStage1">
+    <div class="canvas-wrap"><canvas class="game-canvas" id="canvasStage1" width="380" height="560"></canvas></div>
+    <div class="hint-small">Toque/arraste na tela ou use ← → / A D</div>
+  </section>
+
+  <section class="screen" id="screenMemory1">
+    <div class="card">
+      <h2>Lembrança Desbloqueada 1</h2>
+      <p>Cada fase concluída guarda um pedacinho da nossa história. Prontos para o quiz?</p>
+      <button class="btn-pixel" id="btnGoCard2">PRÓXIMO ▶</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screenCard2">
+    <div class="card">
+      <h2>Fase 2: Quiz da Dupla</h2>
+      <p>Responda às perguntas sobre vocês para avançar até o chefão final.</p>
+      <button class="btn-pixel" id="btnGoQuiz">COMEÇAR QUIZ</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screenQuiz">
+    <div class="card">
+      <h2 id="quizCounter">Pergunta 1/3</h2>
+      <p id="quizQuestion">Carregando...</p>
+      <div class="quiz-options" id="quizOptions"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="screenMemory2">
+    <div class="card">
+      <h2>Lembrança Desbloqueada 2</h2>
+      <p>Vocês mandaram muito bem! Agora vem o desafio final contra <strong>A Distância</strong>.</p>
+      <button class="btn-pixel" id="btnGoBossCard">IR PARA O CHEFÃO ▶</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screenBossCard">
+    <div class="card">
+      <h2>Fase 3: Chefão Final</h2>
+      <p>Derrotem <strong>A Distância</strong>! O personagem atira corações automaticamente (e toque para disparar mais rápido) enquanto desvia das nuvens.</p>
+      <button class="btn-pixel" id="btnGoBoss">BATALHAR ▶</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screenBoss">
+    <div class="canvas-wrap"><canvas class="game-canvas" id="canvasBoss" width="380" height="560"></canvas></div>
+    <div class="hint-small">Arraste para desviar • Toque para lançar corações extras</div>
+  </section>
+
+  <section class="screen" id="screenFinal">
+    <div class="card" style="padding:14px;">
+      <h2>Para Você, Nandinha</h2>
+      <div class="letter-box" id="letterBox"></div>
+      <div class="gallery-grid">
+        <div class="photo-frame"><span>FOTO NORMAL</span><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0ODAiIGhlaWdodD0iMzYwIiB2aWV3Qm94PSIwIDAgNDgwIDM2MCI+PHJlY3Qgd2lkdGg9IjQ4MCIgaGVpZ2h0PSIzNjAiIGZpbGw9IiMyYjFkNGUiLz48cmVjdCB4PSIwIiB5PSIyOTUiIHdpZHRoPSI0ODAiIGhlaWdodD0iNjUiIGZpbGw9IiMxNzBlMjkiLz48cmVjdCB4PSIxMzUiIHk9IjE4MCIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjEzMCIgcng9IjIyIiBmaWxsPSIjZjRmMWRlIi8+PGNpcmNsZSBjeD0iMTgzIiBjeT0iMTQyIiByPSIzOCIgZmlsbD0iIzhkNTUyNCIvPjxwYXRoIGQ9Ik0xNDYgMTMyIFExODMgOTQgMjIwIDEzMiBRMjEyIDExNCAxODMgMTEzIFExNTQgMTE0IDE0NiAxMzIgWiIgZmlsbD0iIzFjMTQxMSIvPjxjaXJjbGUgY3g9IjE3MCIgY3k9IjE0MiIgcj0iNCIgZmlsbD0iIzFjMTQxMSIvPjxjaXJjbGUgY3g9IjE5NiIgY3k9IjE0MiIgcj0iNCIgZmlsbD0iIzFjMTQxMSIvPjxwYXRoIGQ9Ik0xNzEgMTU4IFExODMgMTY5IDE5NSAxNTgiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIzIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMjQ4IDE4MCBMMzQyIDE4MCBMMzYyIDMxMCBMMjI4IDMxMCBaIiBmaWxsPSIjOGYxZDM4Ii8+PHBhdGggZD0iTTI1MCAxMjggUTI5NSA4MCAzNDYgMTQ2IEwzNjIgMjc4IEwzMjIgMjc4IEwzMjAgMTc0IEwyNjAgMTc0IEwyNTIgMjc4IEwyMzIgMjc4IFoiIGZpbGw9IiMxZjEzMTgiLz48Y2lyY2xlIGN4PSIyOTUiIGN5PSIxNDQiIHI9IjM2IiBmaWxsPSIjYTg2ODM4Ii8+PGNpcmNsZSBjeD0iMjgzIiBjeT0iMTQzIiByPSI0IiBmaWxsPSIjMWMxNDExIi8+PGNpcmNsZSBjeD0iMzA3IiBjeT0iMTQzIiByPSI0IiBmaWxsPSIjMWMxNDExIi8+PHBhdGggZD0iTTI4MiAxNTggUTI5NSAxNzEgMzA4IDE1OCIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjMiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjx0ZXh0IHg9IjI0MCIgeT0iMzQwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZkMTY2IiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE4IiBmb250LXdlaWdodD0iYm9sZCI+TkFORElOSEEgJmFtcDsgSk9BTzwvdGV4dD48L3N2Zz4=" alt="Foto normal de Nandinha e João"></div>
+        <div class="photo-frame"><span>VERSÃO PIXEL ART</span><img class="pixel-view" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iOTAiIHZpZXdCb3g9IjAgMCAyNCAxOCIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cmVjdCB3aWR0aD0iMjQiIGhlaWdodD0iMTgiIGZpbGw9IiMyYjFkNGUiLz48cmVjdCB5PSIxNSIgd2lkdGg9IjI0IiBoZWlnaHQ9IjMiIGZpbGw9IiMxNzBlMjkiLz48cmVjdCB4PSI3IiB5PSI0IiB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjMWMxNDExIi8+PHJlY3QgeD0iNyIgeT0iNiIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iIzhkNTUyNCIvPjxyZWN0IHg9IjYiIHk9IjkiIHdpZHRoPSI2IiBoZWlnaHQ9IjYiIGZpbGw9IiNmNGYxZGUiLz48cmVjdCB4PSIxMyIgeT0iNCIgd2lkdGg9IjUiIGhlaWdodD0iOSIgZmlsbD0iIzFmMTMxOCIvPjxyZWN0IHg9IjE0IiB5PSI2IiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiBmaWxsPSIjYTg2ODM4Ii8+PHJlY3QgeD0iMTMiIHk9IjkiIHdpZHRoPSI2IiBoZWlnaHQ9IjYiIGZpbGw9IiM4ZjFkMzgiLz48cmVjdCB4PSIxMSIgeT0iMiIgd2lkdGg9IjIiIGhlaWdodD0iMiIgZmlsbD0iI2ZmNGQ4ZCIvPjwvc3ZnPg==" alt="Versão pixel art de Nandinha e João"></div>
+      </div>
+      <button class="btn-pixel" id="btnPlayAgain" style="padding:9px 18px;font-size:13px;">JOGAR DE NOVO</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function() {
+  const FINAL_LETTER = "Amor queria te dizer q te amo muito mesmo e quero aproveitar cada momento ao seu lado vc é muito especial para mim. Com amo e carinho: João 🤍.";
+  const screens = Array.from(document.querySelectorAll(".screen"));
+  const hudStatus = document.getElementById("hudStatus");
+  const btnSound = document.getElementById("btnSound");
+  const btnRestart = document.getElementById("btnRestart");
+
+  let soundEnabled = true, audioCtx = null, rafId = null, activeCleanup = null;
+
+  function playTone(freq, duration = 0.09, type = "square") {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + duration);
+    } catch (_) {}
+  }
+
+  function showScreen(id, hudText) {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (typeof activeCleanup === "function") { activeCleanup(); activeCleanup = null; }
+    screens.forEach(s => s.classList.toggle("active", s.id === id));
+    if (hudText) hudStatus.textContent = hudText;
+  }
+
+  btnSound.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    btnSound.textContent = soundEnabled ? "♪ ON" : "♪ OFF";
+    if (soundEnabled) playTone(660, 0.08);
+  });
+
+  btnRestart.addEventListener("click", () => {
+    playTone(330, 0.08);
+    showScreen("screenTitle", "Nível 1/3");
+    drawTitlePreview();
+  });
+
+  function drawCharacter(ctx, x, y, isGirl, scale = 1) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-16, 36, 32, 6);
+    ctx.fillStyle = isGirl ? "#2b1622" : "#1c1411"; ctx.fillRect(-14, -22, 28, isGirl ? 46 : 16);
+    ctx.fillStyle = isGirl ? "#b57242" : "#965b2d"; ctx.fillRect(-11, -18, 22, 20);
+    ctx.fillStyle = "#160d18"; ctx.fillRect(-6, -11, 3, 4); ctx.fillRect(3, -11, 3, 4);
+    ctx.fillStyle = "#ff7aa2"; ctx.fillRect(-9, -7, 3, 2); ctx.fillRect(6, -7, 3, 2);
+    ctx.fillStyle = isGirl ? "#b51d45" : "#f4f1de"; ctx.fillRect(-12, 3, 24, 22);
+    ctx.fillStyle = isGirl ? "#7a102d" : "#2f3542"; ctx.fillRect(-10, 25, 8, 12); ctx.fillRect(2, 25, 8, 12);
+    ctx.restore();
+  }
+
+  function drawHeart(ctx, x, y, size, color) {
+    ctx.save(); ctx.fillStyle = color; const s = size / 5;
+    const p = ["01010","11111","11111","01110","00100"];
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++)
+      if (p[r][c] === "1") ctx.fillRect(Math.round(x - size/2 + c*s), Math.round(y - size/2 + r*s), Math.ceil(s), Math.ceil(s));
+    ctx.restore();
+  }
+
+  function drawTitlePreview() {
+    const c = document.getElementById("titleCanvas"), ctx = c.getContext("2d");
+    ctx.fillStyle = "#191136"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "#ffd166";
+    for (let i = 0; i < 18; i++) ctx.fillRect((i * 47) % c.width, (i * 29) % 110, 3, 3);
+    ctx.fillStyle = "#2d1e54"; ctx.fillRect(0, 156, c.width, 34);
+    drawCharacter(ctx, 125, 118, true, 1.3);
+    drawCharacter(ctx, 195, 118, false, 1.3);
+    drawHeart(ctx, 160, 84, 24, "#ff4d8d");
+  }
+
+  function drawDialogueSprites() {
+    const c1 = document.getElementById("spriteNandinha"), ctx1 = c1.getContext("2d");
+    ctx1.clearRect(0, 0, c1.width, c1.height); drawCharacter(ctx1, 32, 34, true, 1.6);
+    const c2 = document.getElementById("spriteJoao"), ctx2 = c2.getContext("2d");
+    ctx2.clearRect(0, 0, c2.width, c2.height); drawCharacter(ctx2, 32, 34, false, 1.6);
+  }
+
+  const dialogues = [
+    { speaker: "João", text: "Oi Nandinha! Preparei uma mini-aventura com corações, quiz e um chefão final." },
+    { speaker: "Nandinha", text: "Adorei! Vamos pegar os corações e mostrar que a gente manda bem." },
+    { speaker: "João", text: "Fechado! Pronta para a Fase 1?" }
+  ];
+  let dlgIndex = 0;
+
+  document.getElementById("btnStart").addEventListener("click", () => {
+    playTone(587, 0.1); dlgIndex = 0; drawDialogueSprites();
+    document.getElementById("dlgSpeaker").textContent = dialogues[0].speaker;
+    document.getElementById("dlgText").textContent = dialogues[0].text;
+    showScreen("screenDialogue", "Intro");
+  });
+
+  document.getElementById("btnNextDlg").addEventListener("click", () => {
+    playTone(659, 0.08); dlgIndex++;
+    if (dlgIndex < dialogues.length) {
+      document.getElementById("dlgSpeaker").textContent = dialogues[dlgIndex].speaker;
+      document.getElementById("dlgText").textContent = dialogues[dlgIndex].text;
+    } else showScreen("screenCard1", "Fase 1/3");
+  });
+
+  document.getElementById("btnGoStage1").addEventListener("click", () => {
+    playTone(784, 0.1); showScreen("screenStage1", "Fase 1 • 0/10"); startStage1();
+  });
+
+  function startStage1() {
+    const canvas = document.getElementById("canvasStage1"), ctx = canvas.getContext("2d");
+    let score = 0, playerX = canvas.width / 2, spawnTimer = 0, done = false;
+    const playerY = canvas.height - 62, keys = { left: false, right: false }, items = [];
+    function updatePointer(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      playerX = Math.max(28, Math.min(canvas.width - 28, ((clientX - rect.left) / rect.width) * canvas.width));
+    }
+    const onTouchMove = (e) => { if (e.touches[0]) updatePointer(e.touches[0].clientX); };
+    const onMouseMove = (e) => { if (e.buttons) updatePointer(e.clientX); };
+    const onKeyDown = (e) => { if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = true; if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = true; };
+    const onKeyUp = (e) => { if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = false; if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = false; };
+    canvas.addEventListener("touchmove", onTouchMove, { passive: true });
+    canvas.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("keydown", onKeyDown); window.addEventListener("keyup", onKeyUp);
+    activeCleanup = () => { canvas.removeEventListener("touchmove", onTouchMove); canvas.removeEventListener("mousemove", onMouseMove); window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp); };
+    function loop() {
+      if (done) return;
+      ctx.fillStyle = "#140e2b"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (keys.left) playerX = Math.max(28, playerX - 6);
+      if (keys.right) playerX = Math.min(canvas.width - 28, playerX + 6);
+      if (++spawnTimer % 28 === 0) {
+        const r = Math.random();
+        items.push({ x: 28 + Math.random() * (canvas.width - 56), y: -20, vy: 3.1 + Math.random() * 1.8, type: r < 0.2 ? "gold" : (r < 0.42 ? "cloud" : "heart") });
+      }
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i]; it.y += it.vy;
+        if (it.type === "cloud") { ctx.fillStyle = "#6c757d"; ctx.fillRect(it.x - 16, it.y - 8, 32, 16); }
+        else drawHeart(ctx, it.x, it.y, 24, it.type === "gold" ? "#ffd166" : "#ff4d8d");
+        if (Math.abs(it.x - playerX) < 30 && Math.abs(it.y - playerY) < 28) {
+          if (it.type === "cloud") { score = Math.max(0, score - 1); playTone(190, 0.12, "sawtooth"); }
+          else { score += it.type === "gold" ? 2 : 1; playTone(it.type === "gold" ? 980 : 740, 0.08); }
+          hudStatus.textContent = `Fase 1 • ${Math.min(score, 10)}/10`;
+          items.splice(i, 1); continue;
+        }
+        if (it.y > canvas.height + 24) items.splice(i, 1);
+      }
+      drawCharacter(ctx, playerX, playerY, true, 1.35);
+      ctx.fillStyle = "#ffd166"; ctx.font = "bold 16px Courier New"; ctx.fillText(`Corações: ${Math.min(score, 10)}/10`, 14, 28);
+      if (score >= 10) { done = true; playTone(1046, 0.22); showScreen("screenMemory1", "Lembrança 1"); return; }
+      rafId = requestAnimationFrame(loop);
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+
+  document.getElementById("btnGoCard2").addEventListener("click", () => showScreen("screenCard2", "Fase 2/3"));
+
+  const quizData = [
+    { q: "O que combina mais com a nossa dupla?", options: ["Risadas e parceria", "Tédio total", "Dormir o dia todo"], correct: 0 },
+    { q: "Qual é o nosso objetivo na aventura?", options: ["Desistir no meio", "Chegar juntos até o final", "Perder pontos"], correct: 1 },
+    { q: "Quem vence o chefão final?", options: ["A distância", "Nós dois juntos", "Ninguém"], correct: 1 }
+  ];
+  let quizIdx = 0;
+
+  function renderQuiz() {
+    const item = quizData[quizIdx];
+    document.getElementById("quizCounter").textContent = `Pergunta ${quizIdx + 1}/${quizData.length}`;
+    document.getElementById("quizQuestion").textContent = item.q;
+    const box = document.getElementById("quizOptions"); box.innerHTML = "";
+    item.options.forEach((opt, i) => {
+      const btn = document.createElement("button"); btn.className = "quiz-btn"; btn.textContent = opt;
+      btn.addEventListener("click", () => {
+        if (i === item.correct) {
+          btn.classList.add("correct"); playTone(880, 0.14);
+          setTimeout(() => { quizIdx++; if (quizIdx < quizData.length) renderQuiz(); else showScreen("screenMemory2", "Lembrança 2"); }, 420);
+        } else { btn.classList.add("wrong"); playTone(220, 0.14, "sawtooth"); }
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  document.getElementById("btnGoQuiz").addEventListener("click", () => { quizIdx = 0; renderQuiz(); showScreen("screenQuiz", "Quiz"); });
+  document.getElementById("btnGoBossCard").addEventListener("click", () => showScreen("screenBossCard", "Fase 3/3"));
+  document.getElementById("btnGoBoss").addEventListener("click", () => { playTone(523, 0.12); showScreen("screenBoss", "Chefão • 100 HP"); startBossFight(); });
+
+  function startBossFight() {
+    const canvas = document.getElementById("canvasBoss"), ctx = canvas.getContext("2d");
+    let bossHp = 100, playerX = canvas.width / 2, tick = 0, done = false;
+    const playerY = canvas.height - 62, bullets = [], hazards = [];
+    function moveTo(clientX) { const rect = canvas.getBoundingClientRect(); playerX = Math.max(28, Math.min(canvas.width - 28, ((clientX - rect.left) / rect.width) * canvas.width)); }
+    const onTouchMove = (e) => { if (e.touches[0]) moveTo(e.touches[0].clientX); };
+    const onMouseMove = (e) => { if (e.buttons) moveTo(e.clientX); };
+    const onTap = (e) => { if (e.touches && e.touches[0]) moveTo(e.touches[0].clientX); bullets.push({ x: playerX, y: playerY - 26 }); playTone(920, 0.05); };
+    canvas.addEventListener("touchmove", onTouchMove, { passive: true }); canvas.addEventListener("mousemove", onMouseMove); canvas.addEventListener("pointerdown", onTap);
+    activeCleanup = () => { canvas.removeEventListener("touchmove", onTouchMove); canvas.removeEventListener("mousemove", onMouseMove); canvas.removeEventListener("pointerdown", onTap); };
+    function loop() {
+      if (done) return;
+      ctx.fillStyle = "#190f30"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      tick++;
+      if (tick % 22 === 0) bullets.push({ x: playerX, y: playerY - 26 });
+      if (tick % 42 === 0) hazards.push({ x: 30 + Math.random() * (canvas.width - 60), y: 92, vy: 2.9 });
+      ctx.fillStyle = "#3c2a6b"; ctx.fillRect(30, 18, canvas.width - 60, 18);
+      ctx.fillStyle = "#ff4d8d"; ctx.fillRect(30, 18, ((canvas.width - 60) * Math.max(0, bossHp)) / 100, 18);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 12px Courier New"; ctx.fillText(`A DISTÂNCIA: ${Math.max(0, bossHp)}/100`, 38, 31);
+      const bossX = canvas.width / 2 + Math.sin(tick * 0.04) * 75;
+      ctx.fillStyle = "#4a3b6b"; ctx.fillRect(bossX - 48, 52, 96, 36);
+      ctx.fillStyle = "#ffd166"; ctx.fillRect(bossX - 20, 64, 8, 8); ctx.fillRect(bossX + 12, 64, 8, 8);
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i]; b.y -= 7; drawHeart(ctx, b.x, b.y, 16, "#ff6b9d");
+        if (Math.abs(b.x - bossX) < 54 && b.y < 92) { bossHp -= 6; bullets.splice(i, 1); hudStatus.textContent = `Chefão • ${Math.max(0, bossHp)} HP`; continue; }
+        if (b.y < -15) bullets.splice(i, 1);
+      }
+      for (let i = hazards.length - 1; i >= 0; i--) {
+        const h = hazards[i]; h.y += h.vy; ctx.fillStyle = "#7c8594"; ctx.fillRect(h.x - 16, h.y - 8, 32, 16);
+        if (Math.abs(h.x - playerX) < 24 && Math.abs(h.y - playerY) < 24) { bossHp = Math.min(100, bossHp + 4); playTone(210, 0.1, "sawtooth"); hazards.splice(i, 1); continue; }
+        if (h.y > canvas.height + 20) hazards.splice(i, 1);
+      }
+      drawCharacter(ctx, playerX, playerY, false, 1.35);
+      if (bossHp <= 0) { done = true; playTone(1174, 0.25); openFinalScreen(); return; }
+      rafId = requestAnimationFrame(loop);
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+
+  const letterBox = document.getElementById("letterBox");
+  function openFinalScreen() {
+    showScreen("screenFinal", "Final ♥"); letterBox.textContent = ""; let idx = 0;
+    const timer = setInterval(() => { idx++; letterBox.textContent = FINAL_LETTER.slice(0, idx); if (idx >= FINAL_LETTER.length) clearInterval(timer); }, 28);
+    activeCleanup = () => clearInterval(timer);
+  }
+
+  document.getElementById("btnPlayAgain").addEventListener("click", () => { playTone(660, 0.1); showScreen("screenTitle", "Nível 1/3"); drawTitlePreview(); });
+  drawTitlePreview();
+})();
+</script>
+</body>
+</html>
